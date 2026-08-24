@@ -1,0 +1,7 @@
+opencv-python
+numpy
+tensorflow>=2.0.0
+scikit-learn
+Pillow
+pytest
+Flask

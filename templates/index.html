@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Object Recognition Live</title>
+    <style>
+      body { font-family: Arial, sans-serif; display:flex; gap:1rem; padding:1rem }
+      video { border:1px solid #ccc }
+    </style>
+  </head>
+  <body>
+    <div>
+      <video id="video" width="400" height="300" autoplay playsinline></video>
+      <div>
+        <button id="start">Start</button>
+        <button id="stop">Stop</button>
+      </div>
+    </div>
+    <div>
+      <h3>Prediction</h3>
+      <div id="label">--</div>
+    </div>
+
+    <script>
+      const video = document.getElementById('video');
+      const startBtn = document.getElementById('start');
+      const stopBtn = document.getElementById('stop');
+      const labelDiv = document.getElementById('label');
+      let stream = null;
+      let intervalId = null;
+
+      async function sendFrame() {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 224;
+        canvas.height = video.videoHeight || 224;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg');
+        try {
+          const res = await fetch('/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: dataUrl })
+          });
+          const j = await res.json();
+          labelDiv.textContent = j.label || JSON.stringify(j);
+        } catch (e) {
+          labelDiv.textContent = 'error: ' + e.message;
+        }
+      }
+
+      startBtn.onclick = async () => {
+        if (stream) return;
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+        intervalId = setInterval(sendFrame, 800);
+      }
+      stopBtn.onclick = () => {
+        if (!stream) return;
+        stream.getTracks().forEach(t=>t.stop());
+        stream = null;
+        clearInterval(intervalId);
+      }
+    </script>
+  </body>
+</html>
